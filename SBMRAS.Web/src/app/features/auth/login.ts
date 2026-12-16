@@ -39,7 +39,7 @@ import { MenuService } from '../../core/services/menu.service';
             @if (!users().length && !error()) { <p class="muted">Loading development users…</p> }
           } @else {
             <button mat-flat-button color="primary" class="signin" [disabled]="busy()" (click)="signIn()">
-              <mat-icon>lock</mat-icon> Sign in with Microsoft
+              <mat-icon>lock</mat-icon> Sign in
             </button>
             <p class="muted">You will be redirected to your organization’s secure sign-in.</p>
           }
