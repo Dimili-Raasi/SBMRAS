@@ -42,7 +42,6 @@
           <article class="panel quality-panel">
             <div class="panel-heading">
               <div><h2>Freshness &amp; quality</h2><p>Current condition of reported information</p></div>
-              <a routerLink="/data-quality">View quality <mat-icon>arrow_forward</mat-icon></a>
             </div>
             <div class="quality-metrics">
               <div class="quality-stat">
@@ -78,7 +77,6 @@
           <article class="panel trend-panel">
             <div class="panel-heading">
               <div><h2>Request trends</h2><p>Submitted and fulfilled over time</p></div>
-              <a routerLink="/requests">Open requests <mat-icon>arrow_forward</mat-icon></a>
             </div>
             @switch (chartState()) {
               @case ('loading') { <sb-state-panel state="loading" message="Loading request trends…" /> }
@@ -112,7 +110,7 @@
                     <li>
                       <span class="work-icon"><mat-icon>{{ item.type === 'Request' ? 'assignment' : 'fact_check' }}</mat-icon></span>
                       <div class="work-body">
-                        <a [routerLink]="item.route || null">{{ item.title }}</a>
+                        <strong class="work-title">{{ item.title }}</strong>
                         <div class="work-meta">
                           @if (item.referenceNo) { <span class="mono">{{ item.referenceNo }}</span> }
                           @if (item.status) { <span class="status">{{ item.status }}</span> }
@@ -131,7 +129,6 @@
           <article class="panel">
             <div class="panel-heading">
               <div><h2>{{ isPublicUser() ? 'My recent activity' : 'Recent activity' }}</h2><p>Latest changes visible in your scope</p></div>
-              @if (session.hasPermission('audit.view')) { <a routerLink="/audit-logs">Audit explorer <mat-icon>arrow_forward</mat-icon></a> }
             </div>
             @switch (activityState()) {
               @case ('loading') { <sb-state-panel state="loading" message="Loading recent activity…" /> }

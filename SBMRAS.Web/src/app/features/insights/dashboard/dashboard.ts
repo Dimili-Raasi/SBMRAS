@@ -1,7 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 
@@ -24,7 +23,7 @@ import { StatePanel } from '../../../shared/components/state-panel';
 
 @Component({
   selector: 'sb-dashboard',
-  imports: [ChartView, DatePipe, KpiCard, MatButtonModule, MatIconModule, PageHeader, QualityGauge, RouterLink, StatePanel],
+  imports: [ChartView, DatePipe, KpiCard, MatButtonModule, MatIconModule, PageHeader, QualityGauge, StatePanel],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.scss',
@@ -186,19 +185,19 @@ export class Dashboard implements OnInit {
   }[] {
     if (this.isPublicUser()) {
       return [
-        { label: 'My open requests', value: summary.myOpenRequests, icon: 'assignment', hint: 'Requests you created', route: '/requests' },
-        { label: 'Emergency requests', value: summary.emergencyRequests, icon: 'emergency', hint: 'In your visible scope', route: '/requests' },
-        { label: 'Fulfilled requests', value: summary.fulfilledRequests, icon: 'task_alt', hint: 'In your visible scope', route: '/requests' },
+        { label: 'My open requests', value: summary.myOpenRequests, icon: 'assignment', hint: 'Requests you created', route: null },
+        { label: 'Emergency requests', value: summary.emergencyRequests, icon: 'emergency', hint: 'In your visible scope', route: null },
+        { label: 'Fulfilled requests', value: summary.fulfilledRequests, icon: 'task_alt', hint: 'In your visible scope', route: null },
       ];
     }
 
     return [
       { label: 'Facilities', value: summary.totalFacilities, icon: 'apartment', hint: `${this.metric(summary.verifiedFacilities)} verified`, route: this.routeIfAllowed('/facilities', Permissions.FacilitiesView) },
       { label: 'Blood units available', value: summary.bloodUnitsAvailable, icon: 'water_drop', hint: 'Reported across your scope', route: this.routeIfAllowed('/blood-stock', Permissions.BloodStockManage) },
-      { label: 'Fresh records', value: this.metric(summary.freshPercent, true), icon: 'update', hint: 'Of reported inventory', route: this.routeIfAllowed('/data-quality', Permissions.DataQualityView) },
-      { label: 'Open requests', value: summary.openRequests, icon: 'assignment', hint: `${this.metric(summary.emergencyRequests)} emergency`, route: this.routeIfAllowed('/coordination', Permissions.RequestsManage) },
-      { label: 'Pending reviews', value: summary.pendingReviews, icon: 'fact_check', hint: 'Awaiting verification', route: this.routeIfAllowed('/verifications', Permissions.InventoryVerify) },
-      { label: 'Open data issues', value: summary.openIssues, icon: 'report_problem', hint: 'Quality findings', route: this.routeIfAllowed('/data-quality', Permissions.DataQualityView) },
+      { label: 'Fresh records', value: this.metric(summary.freshPercent, true), icon: 'update', hint: 'Of reported inventory', route: null },
+      { label: 'Open requests', value: summary.openRequests, icon: 'assignment', hint: `${this.metric(summary.emergencyRequests)} emergency`, route: null },
+      { label: 'Pending reviews', value: summary.pendingReviews, icon: 'fact_check', hint: 'Awaiting verification', route: null },
+      { label: 'Open data issues', value: summary.openIssues, icon: 'report_problem', hint: 'Quality findings', route: null },
     ];
   }
 

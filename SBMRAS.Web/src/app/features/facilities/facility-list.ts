@@ -2,8 +2,6 @@ import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject, signal 
 import { CommonModule, DatePipe } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
-import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
@@ -27,8 +25,6 @@ import { StatusChip } from '../../shared/components/status-chip';
     CommonModule,
     DatePipe,
     ReactiveFormsModule,
-    RouterLink,
-    MatButtonModule,
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,

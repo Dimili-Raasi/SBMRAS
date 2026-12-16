@@ -41,8 +41,8 @@ public static class Program
                 services.AddSingleton<EntraTokenValidator>();
                 services.AddSingleton<ISqlDbConnectionFactory, SqlDbConnectionFactory>();
                 services.AddScoped<IStoredProcedureExecutor, StoredProcedureExecutor>();
-                services.AddValidatorsFromAssemblyContaining<SBMRAS.Application.Validators.BloodRequestSaveValidator>();
-                RegisterApplicationImplementations(services, typeof(IRequestsService).Assembly);
+                services.AddValidatorsFromAssemblyContaining<SBMRAS.Application.Validators.UserSaveValidator>();
+                RegisterApplicationImplementations(services, typeof(IPublicService).Assembly);
             })
             .Build();
 
@@ -76,7 +76,7 @@ public static class Program
             .ToArray();
         var implementationAssemblies = new[]
         {
-            typeof(SBMRAS.Domain.Services.RequestsService).Assembly,
+            typeof(SBMRAS.Domain.Services.PublicService).Assembly,
             typeof(StoredProcedureExecutor).Assembly,
         };
         foreach (var implementation in implementationAssemblies.SelectMany(assembly => assembly.GetTypes())

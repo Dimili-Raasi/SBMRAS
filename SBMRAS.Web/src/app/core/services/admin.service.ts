@@ -9,12 +9,6 @@ import {
   AdminUser,
   AdminUserQuery,
   FacilityAssignmentSave,
-  FacilityDecision,
-  FacilitySave,
-  MasterDataRow,
-  MasterDataType,
-  SettingUpdate,
-  SystemSetting,
   UserSave,
 } from '../models/admin.models';
 import { PagedResult } from '../models/api.models';
@@ -74,39 +68,9 @@ export class AdminService {
     return this.api.get<PagedResult<AdminFacility>>('admin/facilities', query);
   }
 
-  createFacility(body: FacilitySave): Observable<AdminFacility> {
-    return this.api.post<AdminFacility>('admin/facilities', body);
-  }
-
-  updateFacility(facilityId: number, body: FacilitySave): Observable<AdminFacility> {
-    return this.api.put<AdminFacility>(`admin/facilities/${facilityId}`, body);
-  }
-
-  verifyFacility(facilityId: number, decision: FacilityDecision, notes: string | null): Observable<AdminFacility> {
-    return this.api.post<AdminFacility>(`admin/facilities/${facilityId}/verify`, { decision, notes });
-  }
-
-  // Master data
-  getMasterData(type: MasterDataType): Observable<MasterDataRow[]> {
-    return this.api.get<MasterDataRow[]>(`admin/master-data/${type}`).pipe(map((rows) => rows ?? []));
-  }
-
-  saveMasterData(type: MasterDataType, body: Record<string, unknown>): Observable<MasterDataRow> {
-    return this.api.post<MasterDataRow>(`admin/master-data/${type}`, body);
-  }
-
   /** Lightweight facility options for assignment pickers (all statuses, first 100 by status/name). */
   getFacilityOptions(search?: string | null): Observable<AdminFacility[]> {
     return this.getFacilities({ search: search || null, page: 1, pageSize: 100 }).pipe(map((p) => p.items ?? []));
-  }
-
-  // Settings
-  getSettings(): Observable<SystemSetting[]> {
-    return this.api.get<SystemSetting[]>('admin/settings').pipe(map((s) => s ?? []));
-  }
-
-  updateSettings(settings: SettingUpdate[]): Observable<SystemSetting[]> {
-    return this.api.put<SystemSetting[]>('admin/settings', { settings });
   }
 }
 

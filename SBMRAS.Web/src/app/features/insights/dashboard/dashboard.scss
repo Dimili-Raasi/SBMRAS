@@ -24,8 +24,7 @@
 .work-icon { display:grid; flex:none; width:2rem; height:2rem; place-items:center; border-radius:8px; color:var(--sb-primary); background:#fff0f2; }
 .work-icon mat-icon { width:18px; height:18px; font-size:18px; }
 .work-body { min-width:0; flex:1; }
-.work-body > a { color:var(--sb-text); font-weight:600; text-decoration:none; }
-.work-body > a:hover { color:var(--sb-primary); }
+.work-body > .work-title { color:var(--sb-text); font-weight:600; }
 .work-meta { display:flex; flex-wrap:wrap; gap:.4rem .65rem; margin-top:.3rem; color:var(--sb-muted); font-size:.75rem; }
 .status,.priority { padding:.1rem .4rem; border-radius:99px; background:#f1f4f6; }
 .priority { color:#9b5b00; background:#fff5da; }

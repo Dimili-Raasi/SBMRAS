@@ -25,25 +25,9 @@ public interface IAdminRepository
     // Facility registry & verification
     Task<PagedResult<IDictionary<string, object?>>> SearchFacilitiesAsync(int actorUserId, string? status, string? facilityType, string? search,
         int page, int pageSize, CancellationToken cancellationToken = default);
-    Task<IDictionary<string, object?>?> CreateFacilityAsync(int actorUserId, AdminFacilitySaveArgs args, CancellationToken cancellationToken = default);
-    Task<IDictionary<string, object?>?> UpdateFacilityAsync(int actorUserId, int facilityId, AdminFacilitySaveArgs args, CancellationToken cancellationToken = default);
-    Task<IDictionary<string, object?>?> VerifyFacilityAsync(int actorUserId, int facilityId, string decision, string? notes, CancellationToken cancellationToken = default);
-
-    // Master data
-    Task<IReadOnlyList<IDictionary<string, object?>>> GetMasterDataAsync(int actorUserId, string type, CancellationToken cancellationToken = default);
-    Task<IDictionary<string, object?>?> SaveMasterDataAsync(int actorUserId, string type, int? id, string payloadJson, CancellationToken cancellationToken = default);
-
-    // Settings
-    Task<IReadOnlyList<IDictionary<string, object?>>> GetSettingsAsync(int actorUserId, CancellationToken cancellationToken = default);
-    Task<IReadOnlyList<IDictionary<string, object?>>> UpdateSettingsAsync(int actorUserId, string settingsJson, CancellationToken cancellationToken = default);
 }
 
 /// <summary>Arguments for usp_Admin_CreateUser / usp_Admin_UpdateUser (RoleCodes already joined as CSV).</summary>
 public sealed record AdminUserSaveArgs(
     string DisplayName, string? GivenName, string? FamilyName, string Email, string? Phone, string? OrganizationName,
     int? AreaId, string RoleCodes, bool IsActive);
-
-/// <summary>Arguments for usp_Facility_Create / usp_Facility_AdminUpdate (RowVersion already decoded from base64).</summary>
-public sealed record AdminFacilitySaveArgs(
-    string? FacilityType, string Name, string? LicenseNo, string AddressLine, int AreaId, string? City, string? Pincode,
-    decimal? Latitude, decimal? Longitude, string ContactPhone, string? ContactEmail, bool Is24x7, bool? IsActive, byte[]? RowVersion);

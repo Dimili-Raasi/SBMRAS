@@ -1,13 +1,11 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { RouterLink } from '@angular/router';
-import { MatButtonModule } from '@angular/material/button';
 import { PageHeader } from '../../shared/components/page-header';
 import { SessionService } from '../../core/services/session.service';
 
 @Component({
   selector: 'sb-profile',
   standalone: true,
-  imports: [RouterLink, MatButtonModule, PageHeader],
+  imports: [PageHeader],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <sb-page-header title="My profile" subtitle="Your SBMRAS account and assigned facilities" icon="account_circle" />
@@ -17,7 +15,6 @@ import { SessionService } from '../../core/services/session.service';
         <dl><dt>Primary role</dt><dd>{{ user.primaryRole }}</dd><dt>Organization</dt><dd>{{ user.organizationName || 'Not assigned' }}</dd><dt>Area</dt><dd>{{ user.areaName || 'Not assigned' }}</dd></dl>
         <h3>Roles</h3><div class="chips">@for (role of user.roleNames; track role) { <span>{{ role }}</span> }</div>
         <h3>Assigned facilities</h3>@if (user.facilities.length) { <ul>@for (facility of user.facilities; track facility.facilityId) { <li>{{ facility.name }} <small>· {{ facility.assignmentRole }}</small></li> }</ul> } @else { <p>No facility assignments.</p> }
-        <a mat-stroked-button routerLink="/notifications">View notifications</a>
       </section>
     } @else { <p>Sign in to view your account.</p> }
   `,

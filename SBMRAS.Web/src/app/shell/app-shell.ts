@@ -5,7 +5,6 @@ import { MatIconModule } from '@angular/material/icon';
 import { filter } from 'rxjs';
 
 import { MenuService } from '../core/services/menu.service';
-import { NotificationBadgeService } from '../core/services/notification-badge.service';
 import { SessionService } from '../core/services/session.service';
 import { LoadingService } from '../core/services/loading.service';
 import { AuthService } from '../core/services/auth.service';
@@ -34,9 +33,6 @@ import { AuthService } from '../core/services/auth.service';
       <div class="top-actions">
         <a class="find-button" routerLink="/find-blood"><mat-icon>search</mat-icon><span>Find blood</span></a>
         @if (session.isAuthenticated()) {
-          <a class="notification" routerLink="/notifications" aria-label="Notifications">
-            <mat-icon>notifications</mat-icon>@if (badge.count() > 0) { <b>{{ badge.count() > 99 ? '99+' : badge.count() }}</b> }
-          </a>
           <button class="user-button" type="button" (click)="toggleUserMenu()" [attr.aria-expanded]="userMenuOpen()">
             <span class="avatar">{{ initials() }}</span><span class="user-name">{{ session.user()?.displayName }}</span><mat-icon>expand_more</mat-icon>
           </button>
@@ -91,7 +87,6 @@ import { AuthService } from '../core/services/auth.service';
     .sections button:hover,.sections button.active { color:#fff }.sections button.active:after { position:absolute; bottom:0; left:.65rem; right:.65rem; height:3px; content:''; background:#c8102e; border-radius:3px 3px 0 0 }
     .top-actions { display:flex; align-items:center; gap:.8rem; flex:none }.top-actions a { text-decoration:none }
     .find-button,.signin-button { display:flex; align-items:center; gap:.35rem; padding:.55rem .8rem; border-radius:6px; color:white; background:#c8102e; font-size:.84rem; font-weight:700; white-space:nowrap }
-    .notification { position:relative; display:grid; place-items:center; color:#d5e0e9 }.notification b { position:absolute; top:-7px; right:-8px; min-width:17px; padding:1px 3px; border-radius:99px; text-align:center; color:white; background:#c8102e; font-size:.65rem }
     .user-button { display:flex; align-items:center; gap:.45rem; border:0; color:white; background:none; cursor:pointer; font:inherit }.avatar { display:grid; place-items:center; width:2rem; height:2rem; border-radius:50%; color:#0b1f33; background:#e9f1f5; font-size:.8rem; font-weight:800 }.user-name { max-width:110px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:.83rem }
     .user-menu { position:absolute; top:calc(100% - 2px); right:1.2rem; width:260px; display:flex; flex-direction:column; gap:.55rem; padding:1rem; border:1px solid #dce3ea; border-radius:0 0 9px 9px; color:#14212e; background:white; box-shadow:0 12px 30px #0b1f3326 }
     .user-menu small { color:#667584 }.role-chips { display:flex; flex-wrap:wrap; gap:.3rem }.role-chips span { padding:.2rem .4rem; border-radius:99px; color:#087468; background:#e2f4f1; font-size:.68rem }.user-menu a,.user-menu button { padding:.4rem 0; border:0; color:#14212e; background:none; text-align:left; text-decoration:none; font:inherit; cursor:pointer }.user-menu button { color:#c8102e }
@@ -109,7 +104,6 @@ import { AuthService } from '../core/services/auth.service';
 export class AppShell implements OnInit {
   readonly menu = inject(MenuService);
   readonly session = inject(SessionService);
-  readonly badge = inject(NotificationBadgeService);
   readonly loading = inject(LoadingService);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
@@ -156,7 +150,6 @@ export class AppShell implements OnInit {
     }
     await this.menu.load();
     this.syncActiveSection(this.router.url);
-    await this.badge.refresh();
   }
 
   private syncActiveSection(path: string): void {
