@@ -10,6 +10,12 @@ public sealed class PermissionAuthorizationMiddleware : IFunctionsWorkerMiddlewa
 {
     public async Task Invoke(FunctionContext context, FunctionExecutionDelegate next)
     {
+        if (context.GetHttpContext() is null)
+        {
+            await next(context);
+            return;
+        }
+
         var metadata = FunctionAuthorizationMap.ForFunction(context.FunctionDefinition.Name);
         var user = context.InstanceServices.GetRequiredService<ICurrentUserAccessor>().User;
         if (!metadata.IsAnonymous && user is null)

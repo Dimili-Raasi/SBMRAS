@@ -1,9 +1,14 @@
-﻿{
+{
   "version": "2.0",
   "functionTimeout": "00:05:00",
   "extensions": {
     "http": {
       "routePrefix": "api/v1"
+    },
+    "mcp": {
+      "serverName": "SBMRAS",
+      "serverVersion": "1.0.0",
+      "instructions": "SBMRAS (Blood & Medical Resource Availability System) MCP server. Provides tools to search blood availability, medical resources, facilities, statistics, lookups, blood requests, matches, inventory, dashboard insights, reports, data quality, audit logs, notifications, and administration."
     }
   },
   "logging": {
