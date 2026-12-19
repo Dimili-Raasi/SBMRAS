@@ -6,10 +6,6 @@ import {
   BloodStockItem,
   BloodStockUpdate,
   Facility,
-  FacilityDetail,
-  FacilityUpdate,
-  InventoryChange,
-  InventorySnapshot,
   ResourceInventoryItem,
   ResourceInventoryUpdate,
 } from '../models/operations.models';
@@ -21,14 +17,6 @@ export class OperationsService {
 
   searchFacilities(query: QueryParams = {}): Observable<PagedResult<Facility>> {
     return this.api.getPaged<Facility>('facilities', query);
-  }
-
-  getFacility(facilityId: number): Observable<FacilityDetail> {
-    return this.api.get<FacilityDetail>(`facilities/${facilityId}`);
-  }
-
-  updateFacility(facilityId: number, update: FacilityUpdate): Observable<Facility> {
-    return this.api.put<Facility>(`facilities/${facilityId}`, update);
   }
 
   getResourceInventory(facilityId: number): Observable<ResourceInventoryItem[]> {
@@ -49,13 +37,5 @@ export class OperationsService {
 
   confirmBloodStock(facilityId: number, inventoryIds: number[]): Observable<unknown> {
     return this.api.post<unknown>(`facilities/${facilityId}/blood-stock/confirm`, { inventoryIds });
-  }
-
-  getInventoryHistory(facilityId: number, kind?: string, top = 30): Observable<InventorySnapshot[]> {
-    return this.api.get<InventorySnapshot[]>(`facilities/${facilityId}/history`, { kind, top });
-  }
-
-  searchInventoryChanges(query: QueryParams = {}): Observable<PagedResult<InventoryChange>> {
-    return this.api.getPaged<InventoryChange>('inventory-changes', query);
   }
 }

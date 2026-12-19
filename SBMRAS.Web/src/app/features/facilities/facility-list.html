@@ -28,7 +28,7 @@
           <div class="facility-title">
             <span class="facility-icon"><mat-icon>{{ facility.facilityType === 'BloodBank' ? 'bloodtype' : 'local_hospital' }}</mat-icon></span>
             <div>
-              <a [routerLink]="['/facilities', facility.facilityId]">{{ facility.name }}</a>
+              <strong>{{ facility.name }}</strong>
               <p><span class="mono">{{ facility.facilityCode }}</span> · {{ facility.facilityType === 'BloodBank' ? 'Blood bank' : 'Hospital' }}</p>
             </div>
           </div>
@@ -39,9 +39,6 @@
           <span><mat-icon>schedule</mat-icon>Updated {{ facility.lastUpdateAt ? (facility.lastUpdateAt | date:'medium') : 'Not reported' }}</span>
           <div class="quality"><span>Quality</span><sb-quality-gauge [score]="facility.qualityScore" /></div>
         </div>
-        <a mat-stroked-button color="primary" [routerLink]="['/facilities', facility.facilityId]">
-          View facility <mat-icon>arrow_forward</mat-icon>
-        </a>
       </article>
     }
   </section>

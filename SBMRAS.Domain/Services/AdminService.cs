@@ -19,10 +19,6 @@ public sealed class AdminService(IAdminRepository repository) : IAdminService
     private static readonly UserFacilitiesValidator UserFacilitiesValidator = new();
     private static readonly RolePermissionsValidator RolePermissionsValidator = new();
     private static readonly AdminFacilitySearchQueryValidator FacilitySearchValidator = new();
-    private static readonly FacilityCreateValidator FacilityCreateValidator = new();
-    private static readonly FacilitySaveValidator FacilityUpdateValidator = new();
-    private static readonly FacilityVerifyValidator FacilityVerifyValidator = new();
-    private static readonly SettingsUpdateValidator SettingsValidator = new();
 
     // ------------------------------------------------------------ Users
 
@@ -95,64 +91,6 @@ public sealed class AdminService(IAdminRepository repository) : IAdminService
             query.Page, query.PageSize, cancellationToken);
     }
 
-    public async Task<IDictionary<string, object?>> CreateFacilityAsync(CurrentUser actor, FacilitySaveDto body, CancellationToken cancellationToken = default)
-    {
-        Validate(FacilityCreateValidator, body);
-        return Required(await repository.CreateFacilityAsync(actor.UserId, ToFacilityArgs(body), cancellationToken), "Facility");
-    }
-
-    public async Task<IDictionary<string, object?>> UpdateFacilityAsync(CurrentUser actor, int facilityId, FacilitySaveDto body, CancellationToken cancellationToken = default)
-    {
-        RequireId(facilityId, "Facility");
-        Validate(FacilityUpdateValidator, body);
-        return Required(await repository.UpdateFacilityAsync(actor.UserId, facilityId, ToFacilityArgs(body), cancellationToken), "Facility");
-    }
-
-    public async Task<IDictionary<string, object?>> VerifyFacilityAsync(CurrentUser actor, int facilityId, FacilityVerifyDto body, CancellationToken cancellationToken = default)
-    {
-        RequireId(facilityId, "Facility");
-        Validate(FacilityVerifyValidator, body);
-        return Required(await repository.VerifyFacilityAsync(actor.UserId, facilityId, body.Decision, Trim(body.Notes), cancellationToken), "Facility");
-    }
-
-    // ------------------------------------------------------------ Master data
-
-    public Task<IReadOnlyList<IDictionary<string, object?>>> GetMasterDataAsync(CurrentUser actor, string type, CancellationToken cancellationToken = default)
-        => repository.GetMasterDataAsync(actor.UserId, NormalizeType(type), cancellationToken);
-
-    public async Task<IDictionary<string, object?>> SaveMasterDataAsync(CurrentUser actor, string type, JsonElement body, CancellationToken cancellationToken = default)
-    {
-        var normalized = NormalizeType(type);
-        if (body.ValueKind != JsonValueKind.Object)
-            throw AppException.Validation("The master data payload must be a JSON object.");
-
-        // Re-key to camelCase so the SP's JSON_VALUE('$.name') etc. match regardless of client casing.
-        var payload = new Dictionary<string, JsonElement>(StringComparer.Ordinal);
-        foreach (var property in body.EnumerateObject())
-            payload[JsonNamingPolicy.CamelCase.ConvertName(property.Name)] = property.Value;
-
-        var id = ReadId(payload, "id") ?? ReadId(payload, AdminValues.MasterDataKeys[normalized]);
-        var errors = ValidateMasterData(normalized, payload);
-        if (errors.Count > 0)
-            throw AppException.Validation("Validation failed.", errors);
-
-        var json = JsonSerializer.Serialize(payload);
-        return Required(await repository.SaveMasterDataAsync(actor.UserId, normalized, id is > 0 ? id : null, json, cancellationToken), "Master data row");
-    }
-
-    // ------------------------------------------------------------ Settings
-
-    public Task<IReadOnlyList<IDictionary<string, object?>>> GetSettingsAsync(CurrentUser actor, CancellationToken cancellationToken = default)
-        => repository.GetSettingsAsync(actor.UserId, cancellationToken);
-
-    public Task<IReadOnlyList<IDictionary<string, object?>>> UpdateSettingsAsync(CurrentUser actor, SettingsUpdateDto body, CancellationToken cancellationToken = default)
-    {
-        Validate(SettingsValidator, body);
-        var json = JsonSerializer.Serialize(
-            body.Settings!.Select(s => new { settingKey = s.SettingKey.Trim(), settingValue = s.SettingValue!.Trim() }), CamelCase);
-        return repository.UpdateSettingsAsync(actor.UserId, json, cancellationToken);
-    }
-
     // ------------------------------------------------------------ mapping helpers
 
     private static AdminUserDto MapUserSets(IReadOnlyList<IReadOnlyList<IDictionary<string, object?>>> sets)
@@ -197,74 +135,6 @@ public sealed class AdminService(IAdminRepository repository) : IAdminService
         string.Join(',', (body.RoleCodes ?? []).Select(c => c.Trim()).Where(c => c.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase)),
         body.IsActive);
 
-    private static AdminFacilitySaveArgs ToFacilityArgs(FacilitySaveDto body) => new(
-        Trim(body.FacilityType), body.Name.Trim(), Trim(body.LicenseNo), body.AddressLine.Trim(), body.AreaId, Trim(body.City), Trim(body.Pincode),
-        body.Latitude, body.Longitude, body.ContactPhone.Trim(), Trim(body.ContactEmail), body.Is24x7, body.IsActive,
-        SqlRows.RowVersionBytes(body.RowVersion));
-
-    private static string NormalizeType(string? type)
-    {
-        var normalized = (type ?? "").Trim().ToLowerInvariant();
-        return AdminValues.MasterDataTypes.Contains(normalized)
-            ? normalized
-            : throw AppException.BadRequest("Unknown master data type. Use areas, components, units, resource-categories or resource-types.");
-    }
-
-    private static int? ReadId(Dictionary<string, JsonElement> payload, string key)
-    {
-        if (!payload.TryGetValue(key, out var value)) return null;
-        return value.ValueKind switch
-        {
-            JsonValueKind.Number when value.TryGetInt32(out var n) => n,
-            JsonValueKind.String when int.TryParse(value.GetString(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var n) => n,
-            JsonValueKind.Null or JsonValueKind.Undefined => null,
-            _ => throw AppException.Validation($"'{key}' must be a whole number."),
-        };
-    }
-
-    private static List<string> ValidateMasterData(string type, Dictionary<string, JsonElement> payload)
-    {
-        var errors = new List<string>();
-        string? Text(string key) => payload.TryGetValue(key, out var v) && v.ValueKind is not (JsonValueKind.Null or JsonValueKind.Undefined)
-            ? (v.ValueKind == JsonValueKind.String ? v.GetString() : v.GetRawText())?.Trim()
-            : null;
-        void Require(string key, string label) { if (string.IsNullOrWhiteSpace(Text(key))) errors.Add($"{label} is required."); }
-        void Max(string key, string label, int length) { if ((Text(key)?.Length ?? 0) > length) errors.Add($"{label} must be at most {length} characters."); }
-
-        Require("name", "Name");
-        Max("name", "Name", 100);
-        Max("description", "Description", 400);
-        Max("storageNote", "Storage note", 400);
-        switch (type)
-        {
-            case "areas":
-                Require("city", "City");
-                Require("state", "State");
-                Max("pincode", "Pincode", 10);
-                break;
-            case "components":
-                Require("code", "Code");
-                Max("code", "Code", 20);
-                if (!int.TryParse(Text("shelfLifeDays"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var days) || days is < 1 or > 3650)
-                    errors.Add("Shelf life must be between 1 and 3650 days.");
-                break;
-            case "units":
-                Require("code", "Code");
-                Max("code", "Code", 20);
-                break;
-            case "resource-types":
-                Require("code", "Code");
-                Max("code", "Code", 30);
-                if (!int.TryParse(Text("categoryId"), out var category) || category < 1) errors.Add("Select a valid resource category.");
-                if (!int.TryParse(Text("defaultUnitId"), out var unit) || unit < 1) errors.Add("Select a valid default unit.");
-                var mode = Text("trackingMode");
-                if (!string.IsNullOrEmpty(mode) && !AdminValues.TrackingModes.Contains(mode))
-                    errors.Add("Tracking mode must be Count, Status or Capacity.");
-                break;
-        }
-        return errors;
-    }
-
     private static void Validate<T>(IValidator<T> validator, T? instance)
     {
         if (instance is null)
@@ -276,9 +146,6 @@ public sealed class AdminService(IAdminRepository repository) : IAdminService
 
     private static int RequireId(int id, string entity)
         => id > 0 ? id : throw AppException.NotFound($"{entity} not found.");
-
-    private static IDictionary<string, object?> Required(IDictionary<string, object?>? row, string entity)
-        => row ?? throw AppException.NotFound($"{entity} not found.");
 
     private static string? Trim(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 

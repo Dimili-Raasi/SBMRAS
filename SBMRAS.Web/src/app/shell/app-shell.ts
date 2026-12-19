@@ -5,7 +5,6 @@ import { MatIconModule } from '@angular/material/icon';
 import { filter } from 'rxjs';
 
 import { MenuService } from '../core/services/menu.service';
-import { NotificationBadgeService } from '../core/services/notification-badge.service';
 import { SessionService } from '../core/services/session.service';
 import { LoadingService } from '../core/services/loading.service';
 import { AuthService } from '../core/services/auth.service';
@@ -35,9 +34,6 @@ import { AuthService } from '../core/services/auth.service';
         <a class="chat-button" routerLink="/chat"><mat-icon>smart_toy</mat-icon><span>AI Chat</span></a>
         <a class="find-button" routerLink="/find-blood"><mat-icon>search</mat-icon><span>Find blood</span></a>
         @if (session.isAuthenticated()) {
-          <a class="notification" routerLink="/notifications" aria-label="Notifications">
-            <mat-icon>notifications</mat-icon>@if (badge.count() > 0) { <b>{{ badge.count() > 99 ? '99+' : badge.count() }}</b> }
-          </a>
           <button class="user-button" type="button" (click)="toggleUserMenu()" [attr.aria-expanded]="userMenuOpen()">
             <span class="avatar">{{ initials() }}</span><span class="user-name">{{ session.user()?.displayName }}</span><mat-icon>expand_more</mat-icon>
           </button>
@@ -115,7 +111,6 @@ import { AuthService } from '../core/services/auth.service';
 export class AppShell implements OnInit {
   readonly menu = inject(MenuService);
   readonly session = inject(SessionService);
-  readonly badge = inject(NotificationBadgeService);
   readonly loading = inject(LoadingService);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
@@ -162,7 +157,6 @@ export class AppShell implements OnInit {
     }
     await this.menu.load();
     this.syncActiveSection(this.router.url);
-    await this.badge.refresh();
   }
 
   private syncActiveSection(path: string): void {

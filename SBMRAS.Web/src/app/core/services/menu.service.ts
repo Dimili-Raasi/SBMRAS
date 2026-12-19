@@ -1,4 +1,5 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
+import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 
 import { MenuSection } from '../models/auth.models';
@@ -19,6 +20,7 @@ const DISCOVER_MENU: MenuSection[] = [{
 export class MenuService {
   private readonly api = inject(ApiService);
   private readonly session = inject(SessionService);
+  private readonly router = inject(Router);
   private readonly sectionsState = signal<MenuSection[]>(DISCOVER_MENU);
   readonly sections = this.sectionsState.asReadonly();
   readonly activeSection = signal('Discover');
@@ -31,8 +33,8 @@ export class MenuService {
       return;
     }
     try {
-      const sections = await firstValueFrom(this.api.get<MenuSection[]>('me/menu'));
-      this.sectionsState.set(sections?.length ? sections : DISCOVER_MENU);
+      const sections = this.withAvailableRoutes(await firstValueFrom(this.api.get<MenuSection[]>('me/menu')));
+      this.sectionsState.set(sections.length ? sections : DISCOVER_MENU);
     } catch {
       this.sectionsState.set(DISCOVER_MENU);
     }
@@ -43,5 +45,14 @@ export class MenuService {
 
   selectSection(section: string): void {
     this.activeSection.set(section);
+  }
+
+  // The menu is seeded in the database; hide entries whose screens are not part of this build.
+  private withAvailableRoutes(sections: MenuSection[] | null | undefined): MenuSection[] {
+    const paths = new Set(this.router.config.flatMap((route) => [route.path, ...(route.children ?? []).map((child) => child.path)])
+      .filter((path): path is string => path !== undefined && path !== '**'));
+    return (sections ?? [])
+      .map((section) => ({ ...section, items: section.items.filter((item) => paths.has(item.route.split('?')[0].replace(/^\//, ''))) }))
+      .filter((section) => section.items.length > 0);
   }
 }

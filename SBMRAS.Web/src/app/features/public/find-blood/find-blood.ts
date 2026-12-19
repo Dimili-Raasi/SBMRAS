@@ -16,7 +16,6 @@ import { AreaLookup, ComponentLookup } from '../../../core/models/lookup.models'
 import { BloodAvailability, BloodSearchQuery } from '../../../core/models/public.models';
 import { LookupService } from '../../../core/services/lookup.service';
 import { PublicService, publicErrorText } from '../../../core/services/public.service';
-import { SessionService } from '../../../core/services/session.service';
 import { BloodGroupTile } from '../../../shared/components/blood-group-tile';
 import { FreshnessBadge } from '../../../shared/components/freshness-badge';
 import { PageHeader } from '../../../shared/components/page-header';
@@ -50,7 +49,6 @@ import { SbQtyPipe } from '../../../shared/pipes/sb-qty.pipe';
 export class FindBlood implements OnInit {
   private readonly publicApi = inject(PublicService);
   private readonly lookupService = inject(LookupService);
-  private readonly session = inject(SessionService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
@@ -63,7 +61,6 @@ export class FindBlood implements OnInit {
   protected readonly total = signal(0);
   protected readonly page = signal(1);
   protected readonly pageSize = signal(12);
-  protected readonly isAuthenticated = this.session.isAuthenticated;
   private loadSub?: Subscription;
 
   protected readonly filters = new FormGroup({
@@ -141,18 +138,6 @@ export class FindBlood implements OnInit {
     this.page.set(event.pageIndex + 1);
     this.pageSize.set(event.pageSize);
     this.reload();
-  }
-
-  protected requestFor(item: BloodAvailability): void {
-    const params = new URLSearchParams();
-    if (item.aboGroup) params.set('aboGroup', item.aboGroup);
-    if (item.rhFactor) params.set('rhFactor', item.rhFactor);
-    if (item.componentId) params.set('componentId', String(item.componentId));
-    if (item.areaId) params.set('areaId', String(item.areaId));
-    const returnUrl = `/requests/new${params.size ? `?${params.toString()}` : ''}`;
-    void this.router.navigate(this.isAuthenticated() ? ['/requests/new'] : ['/login'], {
-      queryParams: this.isAuthenticated() ? Object.fromEntries(params.entries()) : { returnUrl },
-    });
   }
 
   reload(): void {

@@ -103,50 +103,6 @@ public sealed record AdminFacilitySearchQuery
     public int PageSize { get; init; } = 20;
 }
 
-/// <summary>Body of POST admin/facilities (usp_Facility_Create) and PUT admin/facilities/{id} (usp_Facility_AdminUpdate).</summary>
-public sealed record FacilitySaveDto
-{
-    public string? FacilityType { get; init; }
-    public string Name { get; init; } = "";
-    public string? LicenseNo { get; init; }
-    public string AddressLine { get; init; } = "";
-    public int AreaId { get; init; }
-    public string? City { get; init; }
-    public string? Pincode { get; init; }
-    public decimal? Latitude { get; init; }
-    public decimal? Longitude { get; init; }
-    public string ContactPhone { get; init; } = "";
-    public string? ContactEmail { get; init; }
-    public bool Is24x7 { get; init; }
-    /// <summary>Update only; null keeps the current value.</summary>
-    public bool? IsActive { get; init; }
-    /// <summary>Base64 ROWVERSION (update only); converted to VARBINARY(8) for @RowVersion.</summary>
-    public string? RowVersion { get; init; }
-}
-
-/// <summary>Body of POST admin/facilities/{id}/verify → usp_Facility_Verify.</summary>
-public sealed record FacilityVerifyDto
-{
-    public string Decision { get; init; } = "";
-    public string? Notes { get; init; }
-}
-
-// ---------------------------------------------------------------- Settings (settings.manage)
-
-public sealed record SettingValueDto
-{
-    public string SettingKey { get; init; } = "";
-    /// <summary>Accepts JSON strings, numbers and booleans (normalised to the invariant string form).</summary>
-    [JsonConverter(typeof(LenientStringJsonConverter))]
-    public string? SettingValue { get; init; }
-}
-
-/// <summary>Body of PUT admin/settings → usp_Settings_Update(@SettingsJson).</summary>
-public sealed record SettingsUpdateDto
-{
-    public IReadOnlyList<SettingValueDto>? Settings { get; init; }
-}
-
 public static class AdminValues
 {
     public static readonly string[] AssignmentRoles = ["Manager", "Operator", "Verifier"];
@@ -167,26 +123,4 @@ public static class AdminValues
 
     public const string EmailPattern = @"^[^@\s]+@[^@\s]+\.[^@\s]+$";
     public const string PhonePattern = @"^\+?[0-9][0-9 \-]{6,19}$";
-}
-
-/// <summary>Reads a JSON string, number or boolean into a string (booleans → "true"/"false").</summary>
-public sealed class LenientStringJsonConverter : JsonConverter<string?>
-{
-    public override bool HandleNull => true;
-
-    public override string? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) => reader.TokenType switch
-    {
-        JsonTokenType.Null => null,
-        JsonTokenType.String => reader.GetString(),
-        JsonTokenType.True => "true",
-        JsonTokenType.False => "false",
-        JsonTokenType.Number => reader.TryGetDecimal(out var d) ? d.ToString(CultureInfo.InvariantCulture) : reader.GetDouble().ToString(CultureInfo.InvariantCulture),
-        _ => throw new JsonException("Setting value must be a string, number or boolean."),
-    };
-
-    public override void Write(Utf8JsonWriter writer, string? value, JsonSerializerOptions options)
-    {
-        if (value is null) writer.WriteNullValue();
-        else writer.WriteStringValue(value);
-    }
 }

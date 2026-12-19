@@ -5,7 +5,6 @@ import { provideRouter } from '@angular/router';
 import { AuthService } from '../core/services/auth.service';
 import { LoadingService } from '../core/services/loading.service';
 import { MenuService } from '../core/services/menu.service';
-import { NotificationBadgeService } from '../core/services/notification-badge.service';
 import { SessionService } from '../core/services/session.service';
 import { AppShell } from './app-shell';
 
@@ -28,7 +27,6 @@ describe('AppShell', () => {
         provideRouter([]),
         { provide: MenuService, useValue: menu },
         { provide: SessionService, useValue: { isAuthenticated: signal(false), user: signal(null) } },
-        { provide: NotificationBadgeService, useValue: { count: signal(0), refresh: async () => undefined } },
         { provide: LoadingService, useValue: { isLoading: signal(false) } },
         { provide: AuthService, useValue: { initialize: async () => undefined, isAuthenticated: false } },
       ],

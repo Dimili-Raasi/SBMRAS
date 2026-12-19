@@ -66,37 +66,6 @@ public sealed class AdminRepository(IStoredProcedureExecutor executor, IRequestC
         return SqlRows.AsPaged(result, page, pageSize);
     }
 
-    public Task<IDictionary<string, object?>?> CreateFacilityAsync(int actorUserId, AdminFacilitySaveArgs args, CancellationToken cancellationToken = default)
-        => SingleAsync(StoredProcedures.FacilityCreate, actorUserId, FacilityArgs(args, includeUpdateFields: false), cancellationToken);
-
-    public Task<IDictionary<string, object?>?> UpdateFacilityAsync(int actorUserId, int facilityId, AdminFacilitySaveArgs args, CancellationToken cancellationToken = default)
-    {
-        var arguments = FacilityArgs(args, includeUpdateFields: true);
-        arguments["FacilityId"] = facilityId;
-        return SingleAsync(StoredProcedures.FacilityAdminUpdate, actorUserId, arguments, cancellationToken);
-    }
-
-    public Task<IDictionary<string, object?>?> VerifyFacilityAsync(int actorUserId, int facilityId, string decision, string? notes, CancellationToken cancellationToken = default)
-        => SingleAsync(StoredProcedures.FacilityVerify, actorUserId,
-            new() { ["FacilityId"] = facilityId, ["Decision"] = decision, ["Notes"] = notes }, cancellationToken);
-
-    // ------------------------------------------------------------ Master data
-
-    public Task<IReadOnlyList<IDictionary<string, object?>>> GetMasterDataAsync(int actorUserId, string type, CancellationToken cancellationToken = default)
-        => ListAsync(StoredProcedures.MasterDataGet, actorUserId, new() { ["Type"] = type, ["Id"] = null }, cancellationToken);
-
-    public Task<IDictionary<string, object?>?> SaveMasterDataAsync(int actorUserId, string type, int? id, string payloadJson, CancellationToken cancellationToken = default)
-        => SingleAsync(StoredProcedures.MasterDataSave, actorUserId,
-            new() { ["Type"] = type, ["Id"] = id, ["PayloadJson"] = payloadJson }, cancellationToken);
-
-    // ------------------------------------------------------------ Settings
-
-    public Task<IReadOnlyList<IDictionary<string, object?>>> GetSettingsAsync(int actorUserId, CancellationToken cancellationToken = default)
-        => ListAsync(StoredProcedures.SettingsGet, actorUserId, new(), cancellationToken);
-
-    public Task<IReadOnlyList<IDictionary<string, object?>>> UpdateSettingsAsync(int actorUserId, string settingsJson, CancellationToken cancellationToken = default)
-        => ListAsync(StoredProcedures.SettingsUpdate, actorUserId, new() { ["SettingsJson"] = settingsJson }, cancellationToken);
-
     // ------------------------------------------------------------ helpers
 
     private static Dictionary<string, object?> UserArgs(AdminUserSaveArgs args) => new()
@@ -112,31 +81,6 @@ public sealed class AdminRepository(IStoredProcedureExecutor executor, IRequestC
         ["IsActive"] = args.IsActive,
     };
 
-    private static Dictionary<string, object?> FacilityArgs(AdminFacilitySaveArgs args, bool includeUpdateFields)
-    {
-        var arguments = new Dictionary<string, object?>
-        {
-            ["FacilityType"] = args.FacilityType,
-            ["Name"] = args.Name,
-            ["LicenseNo"] = args.LicenseNo,
-            ["AddressLine"] = args.AddressLine,
-            ["AreaId"] = args.AreaId,
-            ["City"] = args.City,
-            ["Pincode"] = args.Pincode,
-            ["Latitude"] = args.Latitude,
-            ["Longitude"] = args.Longitude,
-            ["ContactPhone"] = args.ContactPhone,
-            ["ContactEmail"] = args.ContactEmail,
-            ["Is24x7"] = args.Is24x7,
-        };
-        if (includeUpdateFields)
-        {
-            arguments["IsActive"] = args.IsActive;
-            arguments["RowVersion"] = args.RowVersion;
-        }
-        return arguments;
-    }
-
     private Dictionary<string, object?> WithCorrelation(Dictionary<string, object?> arguments)
     {
         arguments["CorrelationId"] = requestContext.CorrelationId;
@@ -151,10 +95,5 @@ public sealed class AdminRepository(IStoredProcedureExecutor executor, IRequestC
     private async Task<IReadOnlyList<IDictionary<string, object?>>> ListAsync(string procedure, int actorUserId,
         Dictionary<string, object?> arguments, CancellationToken cancellationToken)
         => SqlRows.AsRows(await executor.InvokeAsync(procedure, actorUserId, WithCorrelation(arguments), ResultShape.List,
-            cancellationToken: cancellationToken));
-
-    private async Task<IDictionary<string, object?>?> SingleAsync(string procedure, int actorUserId,
-        Dictionary<string, object?> arguments, CancellationToken cancellationToken)
-        => SqlRows.AsRow(await executor.InvokeAsync(procedure, actorUserId, WithCorrelation(arguments), ResultShape.Single,
             cancellationToken: cancellationToken));
 }
