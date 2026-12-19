@@ -18,9 +18,10 @@ public sealed record AiChatRequest(string Message, string? PreviousResponseId = 
 public sealed record AiChatResponse(string Reply, string? ResponseId, string AgentName);
 
 /// <summary>
-/// Thin server-side proxy calling the Microsoft Foundry Agent Responses API.
-/// Uses the Function App's User-Assigned Managed Identity (via DefaultAzureCredential)
-/// so no Foundry secret key is ever exposed to the browser.
+/// Server-side proxy calling the Microsoft Foundry Responses API directly using the deployed
+/// model (default: gpt-oss-120b-1) and the SBMRAS MCP server tool.
+/// Bypassing agent_reference avoids Foundry's forced reasoning.summary parameter on gpt-oss-120b-1.
+/// Uses the Function App's User-Assigned Managed Identity via DefaultAzureCredential.
 /// </summary>
 public sealed class ChatFunctions(
     IHttpClientFactory httpClientFactory,
@@ -29,8 +30,20 @@ public sealed class ChatFunctions(
     ILogger<ChatFunctions> logger) : FunctionBase
 {
     private const string DefaultProjectEndpoint = "https://sbmras-foundry-resource.services.ai.azure.com/api/projects/sbmras-foundry";
-    private const string DefaultAgentName = "sbmras-agent";
+    private const string DefaultModel = "gpt-oss-120b-1";
+    private const string DefaultMcpServerUrl = "https://sbmras-func-dev.azurewebsites.net/runtime/webhooks/mcp";
     private const string FoundryScope = "https://ai.azure.com/.default";
+
+    private const string DefaultInstructions = """
+        You are the SBMRAS AI Assistant (Blood & Medical Resource Availability System).
+
+        Rules:
+        1. Always call the connected SBMRAS MCP tools to answer questions about blood stock, medical resources, facilities, dashboard stats, users, roles, or permissions. Never invent or guess counts, IDs, phone numbers, or availability.
+        2. When filtering by areaId, componentId, unitId, categoryId, or resourceTypeId and you do not know the ID, call get_public_lookups first.
+        3. For write actions (submit_blood_stock_update, confirm_blood_stock, submit_resource_update), briefly summarize the action and ask the user to confirm before calling the tool unless they already gave all details and explicitly asked you to proceed.
+        4. Keep answers concise, structured, and easy to scan (use bullet points or short tables when listing multiple items).
+        5. Always remind users in urgent/medical situations to reconfirm availability directly with the hospital or blood bank by phone.
+        """;
 
     private static readonly TokenCredential Credential = new DefaultAzureCredential();
 
@@ -59,27 +72,42 @@ public sealed class ChatFunctions(
             throw AppException.Validation("Please enter a message.");
 
         var projectEndpoint = (configuration["Foundry:ProjectEndpoint"] ?? DefaultProjectEndpoint).TrimEnd('/');
-        var agentName = string.IsNullOrWhiteSpace(configuration["Foundry:AgentName"])
-            ? DefaultAgentName
-            : configuration["Foundry:AgentName"]!.Trim();
-        var agentVersion = configuration["Foundry:AgentVersion"]?.Trim();
+        var model = string.IsNullOrWhiteSpace(configuration["Foundry:Model"])
+            ? DefaultModel
+            : configuration["Foundry:Model"]!.Trim();
+        var mcpServerUrl = string.IsNullOrWhiteSpace(configuration["Mcp:ServerUrl"])
+            ? DefaultMcpServerUrl
+            : configuration["Mcp:ServerUrl"]!.Trim();
+        var mcpExtensionKey = configuration["Mcp:ExtensionKey"]?.Trim();
         var apiKey = configuration["Foundry:ApiKey"]?.Trim();
-
-        var agentReference = new Dictionary<string, object?>
-        {
-            ["type"] = "agent_reference",
-            ["name"] = agentName,
-        };
-        if (!string.IsNullOrWhiteSpace(agentVersion))
-            agentReference["version"] = agentVersion;
 
         var payload = new Dictionary<string, object?>
         {
-            ["agent_reference"] = agentReference,
+            ["model"] = model,
+            ["instructions"] = DefaultInstructions,
             ["input"] = body.Message.Trim(),
         };
+
         if (!string.IsNullOrWhiteSpace(body.PreviousResponseId))
             payload["previous_response_id"] = body.PreviousResponseId.Trim();
+
+        if (!string.IsNullOrWhiteSpace(mcpExtensionKey))
+        {
+            payload["tools"] = new object[]
+            {
+                new Dictionary<string, object?>
+                {
+                    ["type"] = "mcp",
+                    ["server_label"] = "sbmras",
+                    ["server_url"] = mcpServerUrl,
+                    ["headers"] = new Dictionary<string, string>
+                    {
+                        ["x-functions-key"] = mcpExtensionKey,
+                    },
+                    ["require_approval"] = "never",
+                },
+            };
+        }
 
         var url = $"{projectEndpoint}/openai/v1/responses";
         using var requestMessage = new HttpRequestMessage(HttpMethod.Post, url)
@@ -97,7 +125,9 @@ public sealed class ChatFunctions(
             requestMessage.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token.Token);
         }
 
-        logger.LogInformation("Forwarding AI chat message for user {UserId} to Foundry agent {AgentName}.", user.UserId, agentName);
+        logger.LogInformation(
+            "Forwarding AI chat message for user {UserId} to Foundry model {Model} (MCP enabled: {McpEnabled}).",
+            user.UserId, model, !string.IsNullOrWhiteSpace(mcpExtensionKey));
 
         var client = httpClientFactory.CreateClient();
         client.Timeout = TimeSpan.FromSeconds(120);
@@ -106,7 +136,7 @@ public sealed class ChatFunctions(
 
         if (!response.IsSuccessStatusCode)
         {
-            logger.LogWarning("Foundry agent returned HTTP {StatusCode}: {Body}", (int)response.StatusCode, responseJson);
+            logger.LogWarning("Foundry returned HTTP {StatusCode}: {Body}", (int)response.StatusCode, responseJson);
             return new ObjectResult(new
             {
                 error = new
@@ -126,7 +156,7 @@ public sealed class ChatFunctions(
         var responseId = root.TryGetProperty("id", out var idProp) ? idProp.GetString() : null;
         var reply = ExtractReplyText(root);
 
-        return Ok(new AiChatResponse(reply, responseId, agentName));
+        return Ok(new AiChatResponse(reply, responseId, model));
     }
 
     private static string ExtractReplyText(JsonElement root)
