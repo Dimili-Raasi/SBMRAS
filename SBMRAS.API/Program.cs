@@ -42,8 +42,8 @@ public static class Program
                 services.AddSingleton<ISqlDbConnectionFactory, SqlDbConnectionFactory>();
                 services.AddScoped<IStoredProcedureExecutor, StoredProcedureExecutor>();
                 services.AddHttpClient();
-                services.AddValidatorsFromAssemblyContaining<SBMRAS.Application.Validators.BloodRequestSaveValidator>();
-                RegisterApplicationImplementations(services, typeof(IRequestsService).Assembly);
+                services.AddValidatorsFromAssemblyContaining<SBMRAS.Application.Validators.BloodAvailabilityQueryValidator>();
+                RegisterApplicationImplementations(services, typeof(IPublicService).Assembly);
             })
             .Build();
 
