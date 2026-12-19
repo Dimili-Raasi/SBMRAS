@@ -14,6 +14,7 @@ export const routes: Routes = [
       { path: 'find-blood', loadComponent: () => import('./features/public/find-blood/find-blood').then((m) => m.FindBlood) },
       { path: 'find-resources', loadComponent: () => import('./features/public/find-resources/find-resources').then((m) => m.FindResources) },
       { path: 'directory', loadComponent: () => import('./features/public/directory/directory').then((m) => m.Directory) },
+      { path: 'chat', loadComponent: () => import('./features/ai-chat/ai-chat').then((m) => m.AiChat) },
       { path: 'forbidden', loadComponent: () => import('./features/auth/forbidden').then((m) => m.Forbidden) },
       { path: 'dashboard', loadComponent: () => import('./features/insights/dashboard/dashboard').then((m) => m.Dashboard), canActivate: [authGuard, permissionGuard], data: { permission: 'dashboard.view' } },
       { path: 'requests', loadComponent: () => import('./features/requests/request-browser/request-browser').then((m) => m.RequestBrowser), canActivate: [authGuard, permissionGuard], data: { permission: 'requests.view', mode: 'mine' } },

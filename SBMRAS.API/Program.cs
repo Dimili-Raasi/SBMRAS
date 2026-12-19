@@ -41,6 +41,7 @@ public static class Program
                 services.AddSingleton<EntraTokenValidator>();
                 services.AddSingleton<ISqlDbConnectionFactory, SqlDbConnectionFactory>();
                 services.AddScoped<IStoredProcedureExecutor, StoredProcedureExecutor>();
+                services.AddHttpClient();
                 services.AddValidatorsFromAssemblyContaining<SBMRAS.Application.Validators.BloodRequestSaveValidator>();
                 RegisterApplicationImplementations(services, typeof(IRequestsService).Assembly);
             })

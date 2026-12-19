@@ -32,6 +32,7 @@ import { AuthService } from '../core/services/auth.service';
         }
       </nav>
       <div class="top-actions">
+        <a class="chat-button" routerLink="/chat"><mat-icon>smart_toy</mat-icon><span>AI Chat</span></a>
         <a class="find-button" routerLink="/find-blood"><mat-icon>search</mat-icon><span>Find blood</span></a>
         @if (session.isAuthenticated()) {
           <a class="notification" routerLink="/notifications" aria-label="Notifications">
@@ -62,6 +63,7 @@ import { AuthService } from '../core/services/auth.service';
               }
             </section>
           }
+          <a class="mobile-chat" routerLink="/chat" (click)="mobileOpen.set(false)"><mat-icon>smart_toy</mat-icon> AI Chat</a>
           @if (!session.isAuthenticated()) { <a class="mobile-login" routerLink="/login" (click)="mobileOpen.set(false)">Sign in / Register</a> }
         </div>
       }
@@ -91,6 +93,10 @@ import { AuthService } from '../core/services/auth.service';
     .sections button:hover,.sections button.active { color:#fff }.sections button.active:after { position:absolute; bottom:0; left:.65rem; right:.65rem; height:3px; content:''; background:#c8102e; border-radius:3px 3px 0 0 }
     .top-actions { display:flex; align-items:center; gap:.8rem; flex:none }.top-actions a { text-decoration:none }
     .find-button,.signin-button { display:flex; align-items:center; gap:.35rem; padding:.55rem .8rem; border-radius:6px; color:white; background:#c8102e; font-size:.84rem; font-weight:700; white-space:nowrap }
+    .chat-button { display:flex; align-items:center; gap:.35rem; padding:.5rem .75rem; border-radius:6px; border:1px solid #ffffff40; color:#fff; background:#ffffff14; font-size:.84rem; font-weight:600; white-space:nowrap }
+    .chat-button:hover { background:#ffffff26 }
+    .chat-button mat-icon { width:18px; height:18px; font-size:18px }
+    .mobile-chat { display:inline-flex; align-items:center; gap:.35rem; margin-top:.7rem; margin-right:.6rem; padding:.6rem .9rem; border-radius:6px; background:#0b1f33; color:white; text-decoration:none; font-weight:700 }
     .notification { position:relative; display:grid; place-items:center; color:#d5e0e9 }.notification b { position:absolute; top:-7px; right:-8px; min-width:17px; padding:1px 3px; border-radius:99px; text-align:center; color:white; background:#c8102e; font-size:.65rem }
     .user-button { display:flex; align-items:center; gap:.45rem; border:0; color:white; background:none; cursor:pointer; font:inherit }.avatar { display:grid; place-items:center; width:2rem; height:2rem; border-radius:50%; color:#0b1f33; background:#e9f1f5; font-size:.8rem; font-weight:800 }.user-name { max-width:110px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:.83rem }
     .user-menu { position:absolute; top:calc(100% - 2px); right:1.2rem; width:260px; display:flex; flex-direction:column; gap:.55rem; padding:1rem; border:1px solid #dce3ea; border-radius:0 0 9px 9px; color:#14212e; background:white; box-shadow:0 12px 30px #0b1f3326 }
